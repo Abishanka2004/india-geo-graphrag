@@ -1,0 +1,72 @@
+import os
+
+INPUT_FILE = "IN.txt"
+OUTPUT_DIR = "output"
+
+STATE_TTL = os.path.join(OUTPUT_DIR, "states.ttl")
+DISTRICT_TTL = os.path.join(OUTPUT_DIR, "districts.ttl")
+
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+PREFIXES = """@prefix geo: <http://example.org/geo#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+"""
+
+states_seen = set()
+districts_seen = set()
+
+def sanitize(text):
+    return text.replace('"', '').replace('\\', '').strip()
+
+with open(STATE_TTL, "w", encoding="utf-8") as st, \
+     open(DISTRICT_TTL, "w", encoding="utf-8") as dt:
+
+    st.write(PREFIXES)
+    dt.write(PREFIXES)
+
+    with open(INPUT_FILE, "r", encoding="utf-8") as f:
+        for line in f:
+            cols = line.strip().split("\t")
+            if len(cols) < 16:
+                continue
+
+            geonameid = cols[0]
+            name = sanitize(cols[1])
+            country = cols[8]
+            admin1 = cols[10]
+            admin2 = cols[11]
+            feature_code = cols[15]
+
+            # Only India
+            if country != "IN":
+                continue
+
+            # -------- STATES (ADM1) --------
+            if feature_code == "ADM1":
+                state_uri = f"geo:state_IN_{admin1}"
+                if state_uri not in states_seen:
+                    states_seen.add(state_uri)
+                    st.write(f"""{state_uri} a geo:State ;
+    geo:name "{name}" ;
+    geo:countryCode "IN" .
+
+""")
+
+            # -------- DISTRICTS (ADM2) --------
+            elif feature_code == "ADM2":
+                state_uri = f"geo:state_IN_{admin1}"
+                district_uri = f"geo:district_IN_{admin1}_{admin2}"
+
+                if district_uri not in districts_seen:
+                    districts_seen.add(district_uri)
+                    dt.write(f"""{district_uri} a geo:District ;
+    geo:name "{name}" ;
+    geo:inState {state_uri} ;
+    geo:countryCode "IN" .
+
+""")
+
+print("✔ States written:", len(states_seen))
+print("✔ Districts written:", len(districts_seen))
+print("✔ Files saved in /output/")
