@@ -8,7 +8,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 
 # --- CONFIGURATION ---
-load_dotenv()
+load_dotenv(override=True)
 FUSEKI_URL = os.getenv("FUSEKI_URL", "http://localhost:3030/india_geo/query")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
